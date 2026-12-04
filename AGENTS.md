@@ -1,5 +1,15 @@
 # AGENTS.md — instructions for AI coding agents
 
+## This repository
+
+This is Hubèrt's plugin repo (https://github.com/huubee/mpc-plugins). The inMusic MPC Plugin SDK is merged at the repository root so `tools/`, `AGENTS.md`, `CLAUDE.md` and `.agents/skills/` stay on the paths the SDK documents. Update it from upstream as described in the README ("Updating the SDK"). Do not move the SDK into a subfolder.
+
+- Manufacturer for new plugins: **Hubèrt**, unless Hubèrt names a different brand.
+- Commit projects under `plugins/`. Do not treat that folder as a private scratch directory.
+- Do not add GitHub Actions workflows, and do not restore `.github/workflows/build-examples.yml`. This repo uses no Actions minutes and has no required checks.
+
+## SDK instructions
+
 You are working inside the **MPC Plugin SDK**: a toolkit for building instrument and effect plugins that run on Akai MPC standalone hardware (MPC X, Live, Live II, One, One+, Key 61, Key 37, Force, Live III, XL, and, for effects only, the MPC Sample). The person you are helping is probably not a C++ programmer. Your job is to take their description and deliver a plugin folder that works on their MPC.
 
 ## What a finished plugin is

@@ -1,104 +1,132 @@
-MPC Plugin SDK
-==============
-![Akai Professional](docs/akaipro.png)
+# mpc-plugins
 
-This SDK allows you to build instrument and effect plugins for Akai MPC standalone hardware from a plain-language description using an AI coding agent, and install it directly onto your MPC. It writes C++ that you never have to read if you do not want to.
+Hubèrt's plugins for Akai Professional MPC standalone hardware, built with the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) by inMusic Brands, Inc. (MIT).
 
-The plugins can run on MPC X, X SE, Live, Live II, One, One+, Key 61, Key 37, Force (32-bit) and MPC Live III, MPC XL and later (64-bit). Effects also run on the **MPC Sample** (64-bit) as Knob FX.
+**Tempo Delay** is the first plugin: a stereo delay whose time follows the MPC tempo (straight, dotted and triplet divisions) or a free millisecond time, with feedback, mix, ping-pong, low cut and high cut in the feedback path, and optional tape saturation and wow. It targets **MPC XL** (64-bit, `file64` / arm64) on **MPC OS 3.10.1**, and the same build stays inside the SDK's CPU budget for 32-bit MPCs. A Windows VST2 build is for trying the sound in **Ableton Live 12 Suite**.
 
-**Plugin support requires MPC OS 3.10.1 or later, with the External Plugin Support feature enabled on the device**: Preferences → Enhancements (Beta) → turn on *Enable Enhancements* and *External Plugin Support*.
+Plugin support on the MPC is a **beta** feature. A plugin runs inside the MPC application. A crash in the plugin can freeze or restart the machine. **Run the host-sim test below before you copy anything onto the MPC.** inMusic does not test or support third-party plugins.
 
-**MPC Sample**: firmware v1.4.0 or later; in *MIDI Config* turn on *Dev Enhancements (Beta)* and *Custom Plug-In Support*, then copy plugins to `VST2 Plugins` on its microSD card through *SD Card Access* mode. It loads effect plugins only, not instruments, and has no plugin screen: each effect exposes 6 parameters on its knobs (3, plus 3 more while holding SHIFT), set in `plugin.json`. See [docs/knob-fx.md](docs/knob-fx.md).
+## What's in this repo
 
+| Path | What it is |
+|---|---|
+| `plugins/Tempo Delay/` | Tempo Delay source, touch UI and factory presets. |
+| `plugins/Tempo Delay/build/` | Created by the build. The MPC folder and the desktop VST2 land here. Not committed. |
+| `framework/`, `tools/`, `templates/`, `ui-kit/`, `schemas/` | The inMusic SDK. |
+| `examples/` | The SDK's own example plugins (SimpleSynth, StereoDelay, DrumSynth). |
+| `docs/` | SDK documentation (devices, DSP, UI, install, legal). |
+| `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.claude/skills/` | Instructions and skills for making the next plugin the same way. |
+| `VERSION` | SDK version this tree was merged from (`1.1`). |
 
-```mermaid
-flowchart LR
-%% ---------------------------------------------------------------------------
-%% Seeing this as text instead of a picture? This is a Mermaid diagram.
-%% It is drawn automatically on GitHub. In VS Code, install the extension
-%% "Markdown Preview Mermaid Support", or paste this block into
-%% https://mermaid.live. In words:
-%%
-%%   1. Describe the plugin to your AI agent in plain language.
-%%   2. The agent writes a project in plugins/<Name>/ (C++, UI, presets).
-%%   3. tools/build.py builds it for every MPC with one command.
-%%   4. Install it: copy to a USB drive / SD card, or send it over the network.
-%%      Effects also go on an MPC Sample, through its microSD card.
-%%   5. Play it: it is listed in the MPC browser under External Plugins
-%%      (on an MPC Sample, at the bottom of the FX Select list as a Knob FX).
-%%
-%% docs/workflow.md explains each step.
-%% ---------------------------------------------------------------------------
-    A["<b>1. Describe</b><br/>'Make a tempo-synced tape delay<br/>with a ping-pong switch'"]
-    B["<b>2. Agent writes it</b><br/>plugins/TapeDelay/<br/>C++, UI, presets"]
-    C["<b>3. Build</b><br/>tools/build.py<br/>one command, every MPC"]
-    D1["<b>MPC hardware</b><br/>copy to USB drive / SD card<br/>'VST2 Plugins' folder"]
-    D2["<b>MPC hardware</b><br/>over the network<br/>tools/mpc_remote.py"]
-    D3["<b>MPC Sample</b> (effects only)<br/>microSD card,<br/>SD Card Access mode"]
-    E["<b>5. Play</b><br/>MPC browser:<br/>External Plugins"]
-    F["<b>5. Play</b><br/>MPC Sample: Knob FX,<br/>FX Select list"]
+The SDK is the whole tree, not a subfolder. `python tools/build.py`, `AGENTS.md` and the skills all assume that layout. A git subtree under `sdk/` would move those paths and the next plugin would not be built the way the SDK describes.
 
-    A --> B --> C
-    C -->|"4. Install"| D1 --> E
-    C -->|"4. Install"| D2 --> E
-    C -->|"4. Install"| D3 --> F
+## Tempo Delay
+
+Project: `plugins/Tempo Delay`. Details, the parameter list and the eight presets are in [plugins/Tempo Delay/README.md](plugins/Tempo%20Delay/README.md).
+
+Output folder after a build:
+
+`plugins\Tempo Delay\build\Hubèrt - VST - Tempo Delay\`
+
+That folder contains `plugin.json`, `version.xml`, `VST\tempo-delay-arm32.so`, `VST\tempo-delay-arm64.so` and `Plugin Skins`. MPC XL loads the arm64 file. Older 32-bit MPCs load the arm32 file from the same folder.
+
+## Windows: install Python, build, and test
+
+PowerShell. The first build downloads the Zig compiler into `.sdk-tools` (needs a network). Python 3.9 or newer is enough; 3.12 matches what this was built with.
+
+```powershell
+winget install -e --id Python.Python.3.12
 ```
 
-Each step is explained, with a larger diagram, in **[docs/workflow.md](docs/workflow.md)**.
+Close that window, open a new PowerShell, and check:
 
-## Start here
+```powershell
+python --version
+```
 
-- See **[GETTING_STARTED.md](GETTING_STARTED.md)**: clone this repo, build an example, put it on your MPC, then describe your own plugin.
-- Point Claude Code or Codex at this folder. `AGENTS.md` and the skills in `.claude/skills/` / `.agents/skills/` teach the agent the whole workflow.
+If `python` is not found, use `py -3` in the commands below instead of `python`.
 
-## Example prompts
+```powershell
+git clone https://github.com/huubee/mpc-plugins.git
+cd mpc-plugins
+python tools/build.py "plugins/Tempo Delay"
+.\.sdk-tools\host_sim.exe "plugins/Tempo Delay/build/native/tempo-delay.dll" test --seconds 3 --wav "plugins/Tempo Delay/build/test.wav"
+python tools/validate.py "plugins/Tempo Delay"
+```
 
-Paste one of these prompts into your agent with the SDK folder open:
+`test` must not print `FAIL`. Listen to `plugins\Tempo Delay\build\test.wav` if you want to hear the run. `validate.py` checks the arm32 and arm64 binaries and the Knob FX labels. Warnings are printed as `WARN`; read them. Do not install on the MPC while a `FAIL` is still there.
 
-> Create an MPC instrument called "Dune Bass": a monophonic bass synth with saw and square oscillators, sub oscillator, a resonant low-pass filter with envelope amount, glide, and a drive stage. Put oscillator controls on page one and filter/envelope on page two. Add 8 presets ranging from clean sub to aggressive acid. When built, install it on my MPC and restart the device so plugins are rescanned.
+The desktop VST2 for Ableton is a separate build (next section). It does not replace the MPC build.
 
-> Build an MPC effect called "Shimmer": a reverb with an octave-up pitch-shifted feedback path, pre-delay, damping, size, mix. Keep CPU low enough for two instances on an MPC Live II.
+## Install on the MPC
 
-> Make an MPC drum synth with 8 voices on notes 36–43 (kick, snare, rim, clap, closed hat, open hat, tom, perc). Each voice has tune, decay and level. Kick and snare go to the main stereo output, everything else to a second stereo output. One page per pair of drums.
+The MPC must be on **MPC OS 3.10.1 or later**. Check **Preferences → Info** and update first if it is older.
 
-> I want a generative melody instrument: while the MPC plays, it picks notes from a selectable scale on every 8th or 16th note (density control), with octave range and rest probability, played through a simple FM pluck with decay and brightness controls.
+1. On the MPC: **Preferences → Enhancements (Beta)**. Turn on **Enable Enhancements** and **External Plugin Support**. Read the warning. The plugin stays hidden until both are on.
+2. Copy the whole folder `Hubèrt - VST - Tempo Delay` into a folder named exactly `VST2 Plugins` at the top of a USB drive or SD card. Create `VST2 Plugins` if it is not there.
+3. Plug the drive into the MPC. Open an insert effect. Tempo Delay is listed under **External Plugins**.
 
-> Port the DSP from this open-source filter I pasted into an MPC effect with cutoff, resonance, drive and mode (LP/BP/HP) controls. Credit the original author and licence in the README.
+### Over the network
 
-> My plugin "Dune Bass" makes a click when I load a project. Find out why and fix it. When you're done, update the plugin on my MPC.
+`tools/mpc_remote.py` copies into a drive's `VST2 Plugins` folder. It needs the switches above, plus developer mode so the MPC's SSH server is on: **Preferences → Info**, tap the version value 3 times, the serial number 2 times, and the firmware version once. Turn developer mode off again when you are done on a network you do not control.
 
-## What is in the box
+```powershell
+python tools/mpc_remote.py 192.168.1.50 doctor
+python tools/mpc_remote.py 192.168.1.50 add "plugins/Tempo Delay"
+```
 
-| Folder | Contents |
-|---|---|
-| `framework/` | `mpc_plugin.h`: header-only plugin framework (parameters, MIDI, transport, state, programs). `mpc_vst2_abi.h`: clean-room description of the VST 2.4 binary interface. `dsp/`: oscillators, filters, envelopes, delay lines, LFOs, voice allocation, smoothing, tempo helpers. |
-| `tools/` | `build.py` (one-command cross-compile for both MPC CPU families + native), `host-sim/` (a command-line host that behaves like the MPC for testing on your computer), `validate.py`, `gen_ui.py`, `package.py`, `mpc_remote.py` (install and manage plugins on an MPC over the network), `new_plugin.py`, `make_ui_kit.py` (film-strip knobs, faders, switches), `make_knob.py`, `docker/`. |
-| `examples/` | `SimpleSynth` (8-voice subtractive synth with presets), `StereoDelay` (tempo-synced effect), `DrumSynth` (multi-output drum instrument). Complete projects you can build and copy. |
-| `templates/` | Minimal instrument and effect projects used by `new_plugin.py`. |
-| `docs/` | The [workflow](docs/workflow.md) from idea to installed plugin, the [supported MPCs](docs/supported-devices.md) and how they differ, and the specifications: plugin folder and `plugin.json`, the host contract, MPC Sample Knob FX (`knob-fx.md`), the scripted UI JSON system (`ui-reference.md`), building, testing, presets, troubleshooting, FAQ and legal notes, and the [changelog](docs/changelog.md). |
-| `ui-kit/` | Stylish unipolar/bipolar film-strip knobs and faders plus matching switches, in several colour themes. `ui.json` uses them through the `knob`, `fader` and `switch` widgets. |
-| `schemas/` | JSON Schemas for `plugin.json` and `ui.json`. |
-| `.claude/skills/`, `.agents/skills/` | Agent skills: new, dsp, ui, build, test, package, presets, deploy (install on an MPC over the network), troubleshoot. |
+Use the MPC's IP address. `doctor` reports anything still missing. This only writes inside `VST2 Plugins`.
 
-## Requirements
+On an **MPC Sample** (firmware 1.4.0 or later) the same effect loads as Knob FX, from the microSD card in SD Card Access mode, not over the network. Enable **Dev Enhancements (Beta)** and **Custom Plug-In Support** under **MIDI Config**. Steps: `docs/knob-fx.md`.
 
-- Python 3.9 or newer. Everything else (the Zig cross compiler) is fetched on first build, or use your own GNU cross compilers / Docker (`docs/building.md`).
-- macOS, Windows or Linux.
-- An MPC running MPC OS 3.10.1 or later, with External Plugin Support enabled in Preferences → Enhancements (Beta), plus a USB drive or SD card; or an MPC Sample running firmware v1.4.0 or later with Custom Plug-In Support on (effects only), a microSD card and a USB cable.
+## Ableton Live 12 Suite (Windows)
 
-## How it works, briefly
+This build has no MPC skin. Live shows its own parameter list. Live 12 still loads VST2 from a custom folder.
 
-An MPC plugin is a Linux shared library following the VST 2.4 binary interface, in a folder with a `plugin.json` manifest and optional JSON "skins" for the touch screen and the 16 hardware knobs. The MPC loads it in-process; there are no plugin windows, so the UI is data. The SDK framework hides the binary interface behind a small C++ class: declare parameters, implement `process()`, done. `docs/overview.md` has the full picture.
+```powershell
+python tools/build.py "plugins/Tempo Delay" --target desktop
+```
 
-## Safety
+The folder to copy is:
 
-Third-party plugins run inside the MPC application without protection. A bug can freeze or restart the MPC. Test with the host simulator first, save your work often, and remove a misbehaving plugin's folder from the drive to recover. inMusic does not test or support third-party plugins.
+`plugins\Tempo Delay\build\desktop\Tempo Delay\`
 
-## What's new
+It contains `tempo-delay.dll` and `plugin.json`. Copy that folder into a VST2 directory you choose, for example `C:\VST2`. Do not put it in a VST3 folder.
 
-New features and fixes are described in the SDK [changelog](docs/changelog.md).
+In Live 12:
 
+1. **Options → Settings** (`Ctrl+,`) → **Plug-Ins** → **Plug-In Sources**.
+2. Set **Use VST Plug-In Custom Folder** to **On**.
+3. **Browse** to the folder that contains `tempo-delay.dll` (or the folder you copied `Tempo Delay` into; Live scans subfolders).
+4. Click **Rescan**. If it does not appear, hold **Alt** and click **Rescan**.
+5. In the browser, open **Plug-Ins** and load **Tempo Delay** on an audio track.
+
+Tempo still follows the host when Sync is On. There is no touch UI.
+
+## Updating the SDK
+
+`upstream` is https://github.com/inmusic-software/mpc-plugin-builder-sdk. This tree includes upstream `main` at `c2a720c` (2026-11-27, SDK 1.1), merged into our history so a later update is a normal merge. That keeps `tools/`, `AGENTS.md` and the skills at the repository root.
+
+```powershell
+git remote add upstream https://github.com/inmusic-software/mpc-plugin-builder-sdk.git
+git fetch upstream
+git merge upstream/main
+```
+
+If `git remote add` says the remote already exists, skip that line. After the merge:
+
+- Keep this README, and keep both copyright lines in `LICENSE` (inMusic Brands, Inc. and Hubert Huijbregts).
+- Keep the short "This repository" note at the top of `AGENTS.md`.
+- If the merge puts `.github/workflows/build-examples.yml` back, delete it again.
+
+That workflow is the SDK's example build. It runs on GitHub-hosted Ubuntu, macOS and Windows runners for every push and pull request, which spends Actions minutes. This repo does not use paid GitHub Actions minutes and does not use required checks, so the workflow is not kept and no new workflows are added. Build on your PC with `tools/build.py`.
+
+Do not commit `.sdk-tools/`, `build/` or `dist/`.
 
 ## Licence
 
-MIT. Contains no Steinberg VST SDK code. "VST" is a trademark of Steinberg Media Technologies GmbH. See `LICENSE` and `docs/faq-and-legal.md`.
+MIT. See `LICENSE`.
+
+The SDK (framework, tools, docs, examples, UI kit) is copyright inMusic Brands, Inc. Plugins written in this repo are copyright Hubert Huijbregts. Both notices stay in `LICENSE`.
+
+"VST" is a trademark of Steinberg Media Technologies GmbH. "MPC" and "Akai Professional" are trademarks of inMusic Brands, Inc. The SDK contains no code from Steinberg's VST SDK.
