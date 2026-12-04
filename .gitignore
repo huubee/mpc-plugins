@@ -1,0 +1,18 @@
+# Build outputs (per plugin project)
+build/
+dist/
+
+# Locally installed toolchain helpers (zig venv, host_sim binary, docker marker)
+.sdk-tools/
+
+# Plugin projects under plugins/ are part of this repo and are committed.
+# (The upstream SDK ignores that folder; it only keeps plugins/.gitkeep.)
+# Per-project build/ and dist/ outputs are already ignored above.
+
+# Python
+__pycache__/
+*.pyc
+
+# OS cruft
+.DS_Store
+Thumbs.db
