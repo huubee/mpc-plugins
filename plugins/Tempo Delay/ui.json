@@ -1,0 +1,30 @@
+{
+  "kit": "cyan",
+  "qlinkGroups": "columns",
+  "pages": [
+    {
+      "name": "DELAY",
+      "controls": [
+        { "param": "Division", "widget": "knob", "overlay": "menu" },
+        { "param": "Mix", "widget": "fader" },
+        { "param": "Low Cut", "widget": "knob" },
+        { "param": "Tape", "widget": "knob" },
+
+        { "param": "Time", "widget": "knob" },
+        { "param": "Feedback", "widget": "knob" },
+        { "param": "High Cut", "widget": "knob" },
+        { "param": "Wobble", "widget": "knob" },
+
+        { "param": "Sync", "widget": "switch" },
+        { "param": "Level", "widget": "fader" },
+        "empty",
+        { "param": "Wow Rate", "widget": "knob" },
+
+        "empty",
+        { "param": "Ping Pong", "widget": "switch" },
+        "empty",
+        "empty"
+      ]
+    }
+  ]
+}
