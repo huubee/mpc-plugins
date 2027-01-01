@@ -99,6 +99,30 @@
       ]
     },
     {
+      "name": "SEQ",
+      "controls": [
+        { "param": "Seq Mode", "widget": "switch" },
+        { "param": "Step 1", "widget": "fader", "polarity": "bipolar" },
+        { "param": "Step 5", "widget": "fader", "polarity": "bipolar" },
+        { "param": "Glide", "widget": "fader" },
+
+        { "param": "Seq Steps", "widget": "knob" },
+        { "param": "Step 2", "widget": "fader", "polarity": "bipolar" },
+        { "param": "Step 6", "widget": "fader", "polarity": "bipolar" },
+        "empty",
+
+        { "param": "Seq Div", "widget": "knob", "overlay": "menu" },
+        { "param": "Step 3", "widget": "fader", "polarity": "bipolar" },
+        { "param": "Step 7", "widget": "fader", "polarity": "bipolar" },
+        "empty",
+
+        "empty",
+        { "param": "Step 4", "widget": "fader", "polarity": "bipolar" },
+        { "param": "Step 8", "widget": "fader", "polarity": "bipolar" },
+        "empty"
+      ]
+    },
+    {
       "name": "SCOPE",
       "controls": [
         { "widget": "text", "text": "EXPERIMENTAL" },

@@ -4,8 +4,8 @@
 // Copyright (c) 2026 Hubert Huijbregts
 //
 // MIDI notes transpose Root relative to middle C. Oscillator phase is never
-// reset on a note change, so the drone stays continuous. Filter, pitch and
-// gain move at control rate. No allocation happens here after prepare().
+// reset on a note or step change. The sequencer glides per sample; LFOs and
+// the filter still update at control rate. No allocation happens after prepare().
 
 #ifndef DRONE_ENGINE_H
 #define DRONE_ENGINE_H
@@ -23,6 +23,7 @@
 #include "morph_osc.h"
 #include "parameters.h"
 #include "scope.h"
+#include "seq.h"
 #include "waves.h"
 
 namespace drone {
@@ -52,6 +53,11 @@ struct EngineTargets {
     float metaDepth[2] = {0.0f, 0.0f};
     bool modSync = false;
     bool scopeOn = false;
+    int seqMode = kSeqOff;
+    int seqSteps = kDefaultSeqSteps;
+    int seqDiv = 0;
+    int seqStep[kSeqStepCount] = {};
+    float glideMs = kDefaultGlideMs;
 };
 
 class Engine
@@ -67,6 +73,7 @@ public:
         lfos_.prepare(sampleRate);
         waves_.setSampleRate(sampleRate);
         scope_.prepare(sampleRate);
+        seq_.prepare(sampleRate);
         gain_.setTime(kGainSmoothMs, sampleRate);
         pitch_.setTime(kPitchSmoothMs, sampleRate);
         cutoff_.setTime(kCutoffSmoothMs, sampleRate);
@@ -84,9 +91,11 @@ public:
         heldNote_ = -1;
         transpose_ = 0;
         ctrl_ = 0;
+        lfoPitch_ = 0.0f;
         applyTargets(targets, 120.0, false, false, 0.0);
         gain_.snap(targets.levelGain);
         pitch_.snap(soundingNote());
+        seq_.reset((float)targets.root);
         cutoff_.snap(targets.cutoff);
         if (targets.droneMode == kDroneFree) env_.noteOn();
     }
@@ -126,7 +135,16 @@ public:
         }
         --ctrl_;
 
-        const float note = pitch_.process();
+        // Sequencer glide is per sample so a new step can interrupt mid-ramp.
+        // LFO pitch is added after that ramp. Seq Off keeps the short pitch smoother.
+        float note;
+        if (seq_.active()) {
+            note = seq_.process(targets_.root) + (float)transpose_ + lfoPitch_;
+        } else {
+            seq_.process(targets_.root);
+            note = pitch_.process();
+        }
+        note = mpc::dsp::clamp(note, (float)kMidiNoteMin, (float)kMidiNoteMax);
         const float hz = mpc::dsp::midiToHz(note);
         osc_.setFrequency(hz);
         sub_.setFrequency(hz * 0.5f);
@@ -174,6 +192,13 @@ private:
         gain_.setTarget(targets_.levelGain);
         waves_.setRate(targets_.waveSync, targets_.waveRate, targets_.waveDiv, bpm_);
         if (targets_.waveSync && playing_ && ppqValid_) waves_.syncToPpq(ppqPos_);
+        seq_.set(targets_.seqMode, targets_.seqSteps, targets_.seqDiv, targets_.glideMs, targets_.seqStep);
+        seq_.beginBlock(bpm_, playing_, ppqValid_, ppqPos_);
+        if (previousSeq_ != targets_.seqMode) {
+            if (targets_.seqMode != kSeqOff) seq_.snap((float)targets_.root + (float)transpose_);
+            else pitch_.snap(seq_.value() + (float)transpose_ + lfoPitch_);
+            previousSeq_ = targets_.seqMode;
+        }
         setMode(previous, targets_.droneMode);
         ctrl_ = 0;
     }
@@ -193,9 +218,11 @@ private:
         float note = soundingNote();
         float cutoff = targets_.cutoff;
         ampMod_ = 1.0f;
+        lfoPitch_ = 0.0f;
         applyTarget(targets_.lfoTarget[0], mod.lfo1, mod.depth1, note, cutoff);
         applyTarget(targets_.lfoTarget[1], mod.lfo2, mod.depth2, note, cutoff);
-        pitch_.setTarget(note);
+        lfoPitch_ = note - soundingNote();
+        if (!seq_.active()) pitch_.setTarget(note);
         cutoff_.setTarget(cutoff);
 
         const float nyquist = (float)(sr_ * kMaxCutoffRatio);
@@ -222,6 +249,7 @@ private:
     LfoBank lfos_;
     WaveMorph waves_;
     ScopeCapture scope_;
+    PitchSeq seq_;
     EngineTargets targets_;
     WaveScan scan_;
     double sr_ = 44100.0;
@@ -232,7 +260,9 @@ private:
     int heldNote_ = -1;
     int transpose_ = 0;
     int ctrl_ = 0;
+    int previousSeq_ = kSeqOff;
     float ampMod_ = 1.0f;
+    float lfoPitch_ = 0.0f;
     float lastHz_ = 65.0f;
 };
 

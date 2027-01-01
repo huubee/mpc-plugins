@@ -7,7 +7,7 @@
 // parameters; do not reorder or rename ids. Parameter 0 is Level because the
 // MPC nudges parameter 0 on every load.
 //
-// PR 2 appends the pitch-step sequencer after kNumParams.
+// PR 2 appends the pitch-step sequencer after Scope Peak.
 // PR 3 may append more scope parameters after that. Do not insert.
 
 #ifndef DRONE_PARAMETERS_H
@@ -69,6 +69,18 @@ enum Param : int {
     kScope7,
     kScope8,
     kScopePeak,
+    kSeqMode,
+    kSeqSteps,
+    kSeqDiv,
+    kStep1,
+    kStep2,
+    kStep3,
+    kStep4,
+    kStep5,
+    kStep6,
+    kStep7,
+    kStep8,
+    kGlide,
     kNumParams
 };
 
@@ -164,6 +176,21 @@ inline void addParameters(mpc::Plugin& plugin)
     const int s8 = plugin.addParam(displayParam("scope8", "Scope 8", -1.0f, 1.0f, 0.0f));
     const int speak = plugin.addParam(displayParam("scopepk", "Scope Peak", 0.0f, 1.0f, 0.0f));
 
+    const int seqMode = plugin.addParam(choiceParam("seqmode", "Seq Mode", {"Off", "Host", "Free"}, kSeqOff));
+    const int seqSteps = plugin.addParam(intParam("seqsteps", "Seq Steps", kSeqStepsMin, kSeqStepsMax, kDefaultSeqSteps));
+    const int seqDiv = plugin.addParam(choiceParam(
+        "seqdiv", "Seq Div", dsp::divisionNames(), dsp::kDivisionQuarter));
+    const int step1 = plugin.addParam(intParam("step1", "Step 1", kSeqSemitoneMin, kSeqSemitoneMax, kDefaultSeqStep, "st"));
+    const int step2 = plugin.addParam(intParam("step2", "Step 2", kSeqSemitoneMin, kSeqSemitoneMax, kDefaultSeqStep, "st"));
+    const int step3 = plugin.addParam(intParam("step3", "Step 3", kSeqSemitoneMin, kSeqSemitoneMax, kDefaultSeqStep, "st"));
+    const int step4 = plugin.addParam(intParam("step4", "Step 4", kSeqSemitoneMin, kSeqSemitoneMax, kDefaultSeqStep, "st"));
+    const int step5 = plugin.addParam(intParam("step5", "Step 5", kSeqSemitoneMin, kSeqSemitoneMax, kDefaultSeqStep, "st"));
+    const int step6 = plugin.addParam(intParam("step6", "Step 6", kSeqSemitoneMin, kSeqSemitoneMax, kDefaultSeqStep, "st"));
+    const int step7 = plugin.addParam(intParam("step7", "Step 7", kSeqSemitoneMin, kSeqSemitoneMax, kDefaultSeqStep, "st"));
+    const int step8 = plugin.addParam(intParam("step8", "Step 8", kSeqSemitoneMin, kSeqSemitoneMax, kDefaultSeqStep, "st"));
+    const int glide = plugin.addParam(floatParam(
+        "glide", "Glide", kGlideMinMs, kGlideMaxMs, kDefaultGlideMs, "ms", 0, kGlideSkew));
+
     const bool order = level == kLevel && drone == kDrone && root == kRoot && sub == kSubLevel
         && cutoff == kCutoff && reso == kResonance && attack == kAttack && release == kRelease
         && wave == kWave && waveSrc == kWaveSrc && wave1 == kWave1 && wave2 == kWave2
@@ -176,7 +203,10 @@ inline void addParameters(mpc::Plugin& plugin)
         && modSync == kModSync && scope == kScope
         && s1 == kScope1 && s2 == kScope2 && s3 == kScope3 && s4 == kScope4
         && s5 == kScope5 && s6 == kScope6 && s7 == kScope7 && s8 == kScope8
-        && speak == kScopePeak && plugin.numParams() == kNumParams;
+        && speak == kScopePeak && seqMode == kSeqMode && seqSteps == kSeqSteps && seqDiv == kSeqDiv
+        && step1 == kStep1 && step2 == kStep2 && step3 == kStep3 && step4 == kStep4
+        && step5 == kStep5 && step6 == kStep6 && step7 == kStep7 && step8 == kStep8
+        && glide == kGlide && plugin.numParams() == kNumParams;
     if (!order) mpc::log("Drone: parameter order does not match Param");
 }
 

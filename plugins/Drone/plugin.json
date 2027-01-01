@@ -1,7 +1,7 @@
 {
   "name": "Drone",
   "manufacturer": "Hubèrt",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
@@ -11,7 +11,7 @@
   "category": "Synth",
   "file32": "VST/drone-arm32.so",
   "file64": "VST/drone-arm64.so",
-  "description": "Mono drone oscillator with optional sub, filter, waveform morphing and four LFOs.",
+  "description": "Mono drone oscillator with optional sub, filter, waveform morphing, four LFOs and a pitch sequencer.",
   "author": "Hubèrt",
   "url": "https://github.com/huubee/mpc-plugins",
   "license": "MIT"

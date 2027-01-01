@@ -97,6 +97,23 @@ constexpr int kLfoTargetPitch = 0;
 constexpr int kLfoTargetFilter = 1;
 constexpr int kLfoTargetAmp = 2;
 
+constexpr int kSeqStepCount = 8;
+constexpr int kSeqStepsMin = 1;
+constexpr int kSeqStepsMax = 8;
+constexpr int kDefaultSeqSteps = 4;
+constexpr int kSeqSemitoneMin = -24;
+constexpr int kSeqSemitoneMax = 24;
+constexpr int kDefaultSeqStep = 0;
+constexpr float kGlideMinMs = 0.0f;
+constexpr float kGlideMaxMs = 5000.0f;
+constexpr float kDefaultGlideMs = 0.0f;
+constexpr float kGlideSkew = 0.45f; // more fader travel on short glides; 0 stays instant
+constexpr float kMsPerSecond = 1000.0f;
+
+constexpr int kSeqOff = 0;
+constexpr int kSeqHost = 1;
+constexpr int kSeqFree = 2;
+
 } // namespace drone
 
 #endif // DRONE_CONSTANTS_H

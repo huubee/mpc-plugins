@@ -5,7 +5,8 @@
 //
 // Signal flow: morphing oscillator plus optional sub, SVF low-pass, soft
 // attack/release, then Level. MIDI notes transpose Root relative to middle C.
-// Four LFOs run at control rate. The SCOPE page is experimental: it writes
+// Four LFOs run at control rate. The pitch sequencer steps Root in Host or Free
+// mode and glides in semitones. The SCOPE page is experimental: it writes
 // captured output into display parameters so the hardware refresh can be checked.
 //
 // Parameter 0 is Level. The host nudges it on every load; nothing else happens.
@@ -109,6 +110,20 @@ public:
             case drone::kRoot:
                 writeNoteName(buf, (int)sizeof(buf), (int)std::lround(plain));
                 break;
+            case drone::kStep1:
+            case drone::kStep2:
+            case drone::kStep3:
+            case drone::kStep4:
+            case drone::kStep5:
+            case drone::kStep6:
+            case drone::kStep7:
+            case drone::kStep8:
+                std::snprintf(buf, sizeof(buf), "%+d", (int)std::lround(plain));
+                break;
+            case drone::kGlide:
+                // The skin already shows the ms unit, so the value text stays numeric.
+                std::snprintf(buf, sizeof(buf), "%.0f", (double)plain);
+                break;
             case drone::kScope:
                 std::snprintf(buf, sizeof(buf), "%s", plain >= drone::kHalf ? "On" : "Off");
                 break;
@@ -182,6 +197,18 @@ private:
         t.metaDepth[1] = get(kLfo4ToDepth);
         t.modSync = getInt(kModSync) == kSyncOn;
         t.scopeOn = getBool(kScope);
+        t.seqMode = getInt(kSeqMode);
+        t.seqSteps = getInt(kSeqSteps);
+        t.seqDiv = getInt(kSeqDiv);
+        t.seqStep[0] = getInt(kStep1);
+        t.seqStep[1] = getInt(kStep2);
+        t.seqStep[2] = getInt(kStep3);
+        t.seqStep[3] = getInt(kStep4);
+        t.seqStep[4] = getInt(kStep5);
+        t.seqStep[5] = getInt(kStep6);
+        t.seqStep[6] = getInt(kStep7);
+        t.seqStep[7] = getInt(kStep8);
+        t.glideMs = get(kGlide);
         return t;
     }
 
