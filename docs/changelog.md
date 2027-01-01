@@ -2,6 +2,13 @@
 
 All notable changes to the MPC Plugin SDK are recorded here, newest first.
 
+## Local patches (this repository)
+
+These changes sit on top of SDK 1.2. They are not in upstream. Keep them when merging a later SDK.
+
+- **Windows host_sim.** `tools/host-sim/host_sim.cpp` read `state` lines with POSIX `getline`, which the Zig MinGW target (`x86_64-windows-gnu`) does not provide. The build then skipped `params.json` and Plugin Skins, so the MPC showed only the generic parameter UI. The reader now uses portable `std::getline`. If the parameter dump fails and there is no previous `params.json`, `build.py` stops with an error instead of writing a skinless plugin folder.
+- **Console encoding.** `build.py` and `validate.py` ask stdout/stderr for UTF-8, so a manufacturer name such as `Hubèrt` is not printed as `Hub�rt` on a legacy Windows code page. The folder name on disk was already the UTF-8 name.
+
 ## 1.2
 
 ### New

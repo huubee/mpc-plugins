@@ -15,6 +15,8 @@ This:
 3. Copies `plugin.json`, generates (or copies) the `Plugin Skins`, copies the project's `Content/` folder (samples, wavetables, ...) if there is one, writes `version.xml`.
 4. Runs the validator.
 
+If the host simulator cannot be built or cannot dump parameters, and there is no previous `build/params.json`, the build stops. It does not write a plugin folder without Plugin Skins.
+
 Options: `--no-presets` (skip making `Presets/` from `presets/presets.json`), `--target native|arm32|arm64|all`, `--desktop`, `--desktop-platforms all|this|<list>`, `--debug`, `--no-ui`, `--no-validate`, `--toolchain zig|gcc|docker`, `--define NAME=VALUE`, `--verbose`.
 
 ### Desktop builds for the MPC software on your computer (`--desktop`)

@@ -8,7 +8,9 @@ PASS / WARN / FAIL report. `tools/build.py` runs it for you; you can also run
 it by hand.
 
 It is one C++17 file with no dependencies beyond the standard library, so it
-builds anywhere:
+builds anywhere. This repository's copy reads `state` input with `std::getline`
+so the Zig Windows target (`x86_64-windows-gnu`) can compile it; upstream SDK
+1.2 used POSIX `getline`, which that target does not provide.
 
 ```sh
 # with the SDK's zig toolchain (what build.py does)
