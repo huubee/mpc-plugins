@@ -52,6 +52,14 @@ inline void addFactoryPresets(mpc::Plugin& plugin)
         {kLfo2Target, (float)kLfoTargetAmp}, {kLfo2Depth, 80.0f}, {kLfo2Rate, 2.0f},
         {kLfo4ToDepth, 50.0f}});
     program("Sub Drone", {{kSubLevel, 70.0f}, {kRoot, 28.0f}, {kCutoff, 600.0f}, {kWave, 0.0f}});
+    program("Step Fifths", {
+        {kSeqMode, (float)kSeqHost}, {kSeqSteps, 4.0f}, {kSeqDiv, (float)mpc::dsp::kDivisionQuarter},
+        {kStep1, 0.0f}, {kStep2, 7.0f}, {kStep3, 5.0f}, {kStep4, 0.0f}, {kGlide, 80.0f}});
+    program("Free Glide", {
+        {kSeqMode, (float)kSeqFree}, {kSeqSteps, 8.0f}, {kSeqDiv, (float)mpc::dsp::kDivisionEighth},
+        {kStep1, 0.0f}, {kStep2, 3.0f}, {kStep3, 7.0f}, {kStep4, 10.0f},
+        {kStep5, 7.0f}, {kStep6, 3.0f}, {kStep7, 0.0f}, {kStep8, -5.0f},
+        {kGlide, 180.0f}, {kWave, 1.0f}, {kCutoff, 1200.0f}});
 }
 
 } // namespace drone
