@@ -1,0 +1,126 @@
+{
+  "kit": "amber",
+  "qlinkGroups": "columns",
+  "pages": [
+    {
+      "name": "DRONE",
+      "controls": [
+        { "param": "Cutoff", "widget": "knob" },
+        { "param": "Root", "widget": "knob", "overlay": "menu" },
+        { "param": "Attack", "widget": "fader" },
+        { "param": "Level", "widget": "fader" },
+
+        { "param": "Resonance", "widget": "knob" },
+        { "param": "Sub Level", "widget": "fader" },
+        { "param": "Release", "widget": "fader" },
+        { "param": "Drone", "widget": "switch" },
+
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+
+        "empty",
+        "empty",
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "WAVES",
+      "controls": [
+        { "param": "Wave", "widget": "switch" },
+        { "param": "Wave 1", "widget": "knob", "overlay": "menu" },
+        { "param": "Wave Sync", "widget": "switch" },
+        { "param": "Wave Fade", "widget": "knob" },
+
+        { "param": "Wave Src", "widget": "knob", "overlay": "menu" },
+        { "param": "Wave 2", "widget": "knob", "overlay": "menu" },
+        { "param": "Wave Rate", "widget": "knob" },
+        { "param": "Wave Div", "widget": "knob", "overlay": "menu" },
+
+        "empty",
+        { "param": "Wave 3", "widget": "knob", "overlay": "menu" },
+        "empty",
+        "empty",
+
+        "empty",
+        { "param": "Wave 4", "widget": "knob", "overlay": "menu" },
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "LFO",
+      "controls": [
+        { "param": "LFO1 Shape", "widget": "knob", "overlay": "menu" },
+        { "param": "LFO2 Shape", "widget": "knob", "overlay": "menu" },
+        { "param": "Mod Sync", "widget": "switch" },
+        "empty",
+
+        { "param": "LFO1 Dest", "widget": "switch" },
+        { "param": "LFO2 Dest", "widget": "switch" },
+        "empty",
+        "empty",
+
+        { "param": "LFO1 Rate", "widget": "knob" },
+        { "param": "LFO2 Rate", "widget": "knob" },
+        { "param": "LFO1 Div", "widget": "knob", "overlay": "menu" },
+        { "param": "LFO2 Div", "widget": "knob", "overlay": "menu" },
+
+        { "param": "LFO1 Depth", "widget": "knob" },
+        { "param": "LFO2 Depth", "widget": "knob" },
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "MOD",
+      "controls": [
+        { "param": "LFO3 Shape", "widget": "knob", "overlay": "menu" },
+        { "param": "LFO4 Shape", "widget": "knob", "overlay": "menu" },
+        "empty",
+        "empty",
+
+        { "param": "LFO3 Rate", "widget": "knob" },
+        { "param": "LFO4 Rate", "widget": "knob" },
+        "empty",
+        "empty",
+
+        { "param": "LFO3>Rate", "widget": "knob", "polarity": "bipolar" },
+        { "param": "LFO4>Rate", "widget": "knob", "polarity": "bipolar" },
+        "empty",
+        "empty",
+
+        { "param": "LFO3>Dep", "widget": "knob", "polarity": "bipolar" },
+        { "param": "LFO4>Dep", "widget": "knob", "polarity": "bipolar" },
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "SCOPE",
+      "controls": [
+        { "widget": "text", "text": "EXPERIMENTAL" },
+        { "param": "Scope", "widget": "switch" },
+        { "param": "Scope Peak", "widget": "fader" },
+        "empty",
+
+        { "param": "Scope 1", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Scope 2", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Scope 3", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Scope 4", "widget": "knob", "polarity": "bipolar" },
+
+        { "param": "Scope 5", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Scope 6", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Scope 7", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Scope 8", "widget": "knob", "polarity": "bipolar" },
+
+        { "widget": "text", "text": "Watch refresh" },
+        "empty",
+        "empty",
+        "empty"
+      ]
+    }
+  ]
+}
