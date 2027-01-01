@@ -4,7 +4,7 @@ Stereo delay for Akai MPC standalone, by Hubèrt. Delay time follows the host te
 
 The wet path is: delay, low cut, high cut, optional tape saturation, soft clip, then feedback. A slow wow can move the delay time. Time, mix, feedback, level, tape, wobble and the ping-pong crossfade are smoothed so changes do not click.
 
-Runs on MPC OS 3.10.1 or later (64-bit `file64` on MPC XL, 32-bit `file32` on older MPCs) and on the MPC Sample as Knob FX. It is also built as a UI-less Windows VST2 for a desktop host such as Ableton Live 12.
+Runs on MPC OS 3.10.1 or later (64-bit `file64` on MPC XL, 32-bit `file32` on older MPCs) and on the MPC Sample as Knob FX. This repo is aimed at MPC OS 3.11 on MPC XL. It is also built as a UI-less Windows VST2 for a desktop host such as Ableton Live 12 (`python tools/build.py "plugins/Tempo Delay" --desktop --desktop-platforms windows-intel64`).
 
 ## Parameters
 
