@@ -1839,7 +1839,18 @@ def validate(target, params_path=None, strict=False):
     return 0
 
 
+def configure_stdio():
+    """Windows consoles often default to a legacy code page, which prints è as a replacement glyph."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError, AttributeError):
+                pass
+
+
 def main(argv=None):
+    configure_stdio()
     ap = argparse.ArgumentParser(description="Validate a built MPC plugin folder (or a plugin project's build output).")
     ap.add_argument("target", help='"<Manufacturer> - VST - <Name>" folder, or a plugin project directory')
     ap.add_argument("--params", help="params.json dumped by host_sim (default: build/params.json next to the folder)")

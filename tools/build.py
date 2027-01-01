@@ -112,6 +112,16 @@ VERBOSE = False
 WARNINGS = []
 
 
+def configure_stdio():
+    """Windows consoles often default to a legacy code page, which prints è as a replacement glyph."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError, AttributeError):
+                pass
+
+
 def log(msg=""):
     print(msg, flush=True)
 
@@ -994,6 +1004,7 @@ def parse_args(argv):
 
 def main(argv=None):
     global VERBOSE
+    configure_stdio()
     args = parse_args(argv)
     VERBOSE = args.verbose
 
@@ -1039,8 +1050,14 @@ def main(argv=None):
             params_ok = builder.dump_params(native_lib, params_json)
         else:
             log("  skipped (no native build)")
+        skins_src = os.path.join(project, "skins")
+        needs_dump = (not args.no_ui) and (not os.path.isdir(skins_src))
         if not params_ok and os.path.isfile(params_json):
             warn("using the params.json from a previous build")
+        elif not params_ok and needs_dump:
+            raise BuildError("host_sim could not dump parameters, so build/params.json was not written.\n"
+                             "  Plugin Skins cannot be generated without that dump, and the MPC would show\n"
+                             "  only the generic parameter UI. Fix the host_sim build or dump, then rebuild.")
 
         # 3/4. ARM builds ---------------------------------------------------
         for target in arm_targets:
@@ -1060,6 +1077,9 @@ def main(argv=None):
             host_sim = builder.host_sim_path()
             if os.path.isfile(host_sim):
                 log("Try it:  %s %s test --notes 60,64,67 --wav out.wav" % (quote_cmd([host_sim]), quote_cmd([native_lib])))
+            if not params_ok and not os.path.isfile(params_json):
+                raise BuildError("host_sim could not dump parameters (build/params.json). "
+                                 "The native build is not ready to test.")
             return finish(0)
 
         # 4b. desktop builds ------------------------------------------------
@@ -1110,6 +1130,9 @@ def main(argv=None):
             shutil.copyfile(os.path.join(project, "plugin.json"), os.path.join(out_dir, "plugin.json"))
             log("  copied plugin.json")
         has_skins = make_skins(project, out_dir, params_json, args.no_ui)
+        if not has_skins and not args.no_ui:
+            raise BuildError("Plugin Skins were not generated. The MPC would show only the generic parameter UI.\n"
+                             "  Check the host_sim dump and gen_ui.py messages above, then rebuild.")
         copy_browser_images(project, out_dir, manifest.get("kind"))
         n_content = copy_content(project, out_dir)
         if n_content:

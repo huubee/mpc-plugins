@@ -71,6 +71,10 @@ python tools/validate.py "plugins/Drone"
 
 `test` must not print `FAIL`. Listen to the WAV if you want to hear the run. `validate.py` checks the arm32 and arm64 binaries. Warnings are printed as `WARN`; read them. Do not install on the MPC while a `FAIL` is still there. Drone in Free mode keeps sounding after the test notes end; that is expected.
 
+The output folder name is `Hubèrt - VST - Drone` (UTF-8). A Windows console that is not using UTF-8 can print that name as `Hub�rt`; the folder on disk is still `Hubèrt`. `build.py` and `validate.py` ask the console for UTF-8 so the printed name matches.
+
+This tree has a local patch on the SDK's `tools/host-sim/host_sim.cpp`: the `state` command reads stdin with `std::getline` instead of POSIX `getline`. Zig builds `host_sim.exe` for `x86_64-windows-gnu`, and that target has no POSIX `getline`. Without the patch, host_sim does not compile on Windows, `params.json` is not written, Plugin Skins are skipped, and the MPC shows only the generic parameter UI. If the parameter dump fails and there is no previous `params.json`, `build.py` now stops with an error instead of writing a skinless plugin folder. Keep this patch when you merge a later SDK.
+
 The desktop VST2 for Ableton is a separate build (next section). It does not replace the MPC build.
 
 ## Install on the MPC
@@ -139,6 +143,7 @@ If `git remote add` says the remote already exists, skip that line. After the me
 
 - Keep this README, and keep both copyright lines in `LICENSE` (inMusic Brands, Inc. and Hubert Huijbregts).
 - Keep the short "This repository" note at the top of `AGENTS.md`.
+- Keep the local Windows host_sim patch in `tools/host-sim/host_sim.cpp` (`std::getline` instead of POSIX `getline`) and the `build.py` error when the parameter dump cannot produce Plugin Skins. See the changelog.
 - If the merge puts `.github/workflows/build-examples.yml` back, delete it again.
 
 That workflow is the SDK's example build. It runs on GitHub-hosted Ubuntu, macOS and Windows runners for every push and pull request, which spends Actions minutes. This repo does not use paid GitHub Actions minutes and does not use required checks, so the workflow is not kept and no new workflows are added. Build on your PC with `tools/build.py`.
