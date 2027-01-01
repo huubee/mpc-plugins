@@ -2,7 +2,7 @@
 
 Hubèrt's plugins for Akai Professional MPC standalone hardware, built with the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) by inMusic Brands, Inc. (MIT).
 
-**Tempo Delay** is the first plugin: a stereo delay whose time follows the MPC tempo (straight, dotted and triplet divisions) or a free millisecond time, with feedback, mix, ping-pong, low cut and high cut in the feedback path, and optional tape saturation and wow. It targets **MPC XL** (64-bit, `file64` / arm64) on **MPC OS 3.10.1**, and the same build stays inside the SDK's CPU budget for 32-bit MPCs. A Windows VST2 build is for trying the sound in **Ableton Live 12 Suite**.
+**Tempo Delay** is the first plugin: a stereo delay whose time follows the MPC tempo (straight, dotted and triplet divisions) or a free millisecond time, with feedback, mix, ping-pong, low cut and high cut in the feedback path, and optional tape saturation and wow. It targets **MPC XL** (64-bit, `file64` / arm64) on **MPC OS 3.11**, and the same build stays inside the SDK's CPU budget for 32-bit MPCs. A Windows VST2 build is for trying the sound in **Ableton Live 12 Suite**.
 
 Plugin support on the MPC is a **beta** feature. A plugin runs inside the MPC application. A crash in the plugin can freeze or restart the machine. **Run the host-sim test below before you copy anything onto the MPC.** inMusic does not test or support third-party plugins.
 
@@ -13,10 +13,10 @@ Plugin support on the MPC is a **beta** feature. A plugin runs inside the MPC ap
 | `plugins/Tempo Delay/` | Tempo Delay source, touch UI and factory presets. |
 | `plugins/Tempo Delay/build/` | Created by the build. The MPC folder and the desktop VST2 land here. Not committed. |
 | `framework/`, `tools/`, `templates/`, `ui-kit/`, `schemas/` | The inMusic SDK. |
-| `examples/` | The SDK's own example plugins (SimpleSynth, StereoDelay, DrumSynth). |
+| `examples/` | The SDK's own example plugins. |
 | `docs/` | SDK documentation (devices, DSP, UI, install, legal). |
 | `AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.claude/skills/` | Instructions and skills for making the next plugin the same way. |
-| `VERSION` | SDK version this tree was merged from (`1.1`). |
+| `VERSION` | SDK version this tree was merged from (`1.2`). |
 
 The SDK is the whole tree, not a subfolder. `python tools/build.py`, `AGENTS.md` and the skills all assume that layout. A git subtree under `sdk/` would move those paths and the next plugin would not be built the way the SDK describes.
 
@@ -60,9 +60,9 @@ The desktop VST2 for Ableton is a separate build (next section). It does not rep
 
 ## Install on the MPC
 
-The MPC must be on **MPC OS 3.10.1 or later**. Check **Preferences → Info** and update first if it is older.
+The MPC must be on **MPC OS 3.10.1 or later**. Check **Preferences → Info** and update first if it is older. This repo is aimed at **MPC OS 3.11** on MPC XL.
 
-1. On the MPC: **Preferences → Enhancements (Beta)**. Turn on **Enable Enhancements** and **External Plugin Support**. Read the warning. The plugin stays hidden until both are on.
+1. On the MPC: **Preferences → Enhancements**. Turn on **Enable Enhancements** and **External Plugin Support**. Read the warning. The plugin stays hidden until both are on.
 2. Copy the whole folder `Hubèrt - VST - Tempo Delay` into a folder named exactly `VST2 Plugins` at the top of a USB drive or SD card. Create `VST2 Plugins` if it is not there.
 3. Plug the drive into the MPC. Open an insert effect. Tempo Delay is listed under **External Plugins**.
 
@@ -75,7 +75,7 @@ python tools/mpc_remote.py 192.168.1.50 doctor
 python tools/mpc_remote.py 192.168.1.50 add "plugins/Tempo Delay"
 ```
 
-Use the MPC's IP address. `doctor` reports anything still missing. This only writes inside `VST2 Plugins`.
+Use the MPC's IP address. `doctor` reports anything still missing. This only writes inside `VST2 Plugins`. SDK 1.2 can also find the MPC with `python tools/mpc_discover.py`.
 
 On an **MPC Sample** (firmware 1.4.0 or later) the same effect loads as Knob FX, from the microSD card in SD Card Access mode, not over the network. Enable **Dev Enhancements (Beta)** and **Custom Plug-In Support** under **MIDI Config**. Steps: `docs/knob-fx.md`.
 
@@ -83,21 +83,23 @@ On an **MPC Sample** (firmware 1.4.0 or later) the same effect loads as Knob FX,
 
 This build has no MPC skin. Live shows its own parameter list. Live 12 still loads VST2 from a custom folder.
 
+SDK 1.2 replaced `--target desktop` with `--desktop`. That flag adds desktop libraries into the same MPC plugin folder. Standalone MPCs ignore those extra files.
+
 ```powershell
-python tools/build.py "plugins/Tempo Delay" --target desktop
+python tools/build.py "plugins/Tempo Delay" --desktop --desktop-platforms windows-intel64
 ```
 
-The folder to copy is:
+The Windows DLL to copy is:
 
-`plugins\Tempo Delay\build\desktop\Tempo Delay\`
+`plugins\Tempo Delay\build\Hubèrt - VST - Tempo Delay\VST\windows-intel64\tempo-delay.dll`
 
-It contains `tempo-delay.dll` and `plugin.json`. Copy that folder into a VST2 directory you choose, for example `C:\VST2`. Do not put it in a VST3 folder.
+Copy that DLL (and `plugin.json` beside the plugin folder if Live wants it) into a VST2 directory you choose, for example `C:\VST2`. Do not put it in a VST3 folder.
 
 In Live 12:
 
 1. **Options → Settings** (`Ctrl+,`) → **Plug-Ins** → **Plug-In Sources**.
 2. Set **Use VST Plug-In Custom Folder** to **On**.
-3. **Browse** to the folder that contains `tempo-delay.dll` (or the folder you copied `Tempo Delay` into; Live scans subfolders).
+3. **Browse** to the folder that contains `tempo-delay.dll`.
 4. Click **Rescan**. If it does not appear, hold **Alt** and click **Rescan**.
 5. In the browser, open **Plug-Ins** and load **Tempo Delay** on an audio track.
 
@@ -105,7 +107,7 @@ Tempo still follows the host when Sync is On. There is no touch UI.
 
 ## Updating the SDK
 
-`upstream` is https://github.com/inmusic-software/mpc-plugin-builder-sdk. This tree includes upstream `main` at `c2a720c` (2026-11-27, SDK 1.1), merged into our history so a later update is a normal merge. That keeps `tools/`, `AGENTS.md` and the skills at the repository root.
+`upstream` is https://github.com/inmusic-software/mpc-plugin-builder-sdk. This tree includes upstream `main` at `0e1866d` (SDK 1.2), merged into our history so a later update is a normal merge. That keeps `tools/`, `AGENTS.md` and the skills at the repository root.
 
 ```powershell
 git remote add upstream https://github.com/inmusic-software/mpc-plugin-builder-sdk.git
@@ -125,7 +127,7 @@ Do not commit `.sdk-tools/`, `build/` or `dist/`.
 
 ## Licence
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE`. The fonts in `tools/fonts/` (Titillium Web and Roboto, used only by the preview tool) are under the SIL Open Font License 1.1 (see `tools/fonts/README.md`).
 
 The SDK (framework, tools, docs, examples, UI kit) is copyright inMusic Brands, Inc. Plugins written in this repo are copyright Hubert Huijbregts. Both notices stay in `LICENSE`.
 
