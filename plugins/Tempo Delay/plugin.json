@@ -1,0 +1,28 @@
+{
+  "name": "Tempo Delay",
+  "manufacturer": "Hubèrt",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "H34J",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "Tempo Delay",
+  "knobs": [
+    { "parameter": 4, "label": "Feedback" },
+    { "parameter": 8, "label": "Mix" },
+    { "parameter": 2, "label": "Division" }
+  ],
+  "shiftKnobs": [
+    { "parameter": 3, "label": "Time" },
+    { "parameter": 1, "label": "Sync" },
+    { "parameter": 9, "label": "Tape" }
+  ],
+  "file32": "VST/tempo-delay-arm32.so",
+  "file64": "VST/tempo-delay-arm64.so",
+  "description": "Tempo-synced stereo delay with note divisions, filtered feedback, ping-pong and optional tape colour.",
+  "author": "Hubèrt",
+  "url": "https://github.com/huubee/mpc-plugins",
+  "license": "MIT"
+}
