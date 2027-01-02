@@ -6,9 +6,9 @@ The waveform can stay on Wave, or step through four ordered slots (each a wavefo
 
 The pitch sequencer steps Root by −24 to +24 semitones. Seq Mode Off uses Root only. Host follows the MPC song position while the transport plays, and holds the current pitch when stopped. Free runs its own clock at host tempo (120 BPM if the host reports none). Glide moves linearly in semitones from the pitch that is sounding now; a new step interrupts that glide. LFO pitch is added after the glide. Oscillator phase is never reset on a step.
 
-This is PR 2 of 3. Parameter order is frozen. Parameter 0 is Level. Sequencer controls were appended after Scope Peak.
+Parameter order is frozen. Parameter 0 is Level. Sequencer controls sit after Scope Peak.
 
-The SCOPE page is experimental. It is a hardware refresh test, not a finished oscilloscope.
+The SCOPE page is a static waveform preview. It is not a live oscilloscope. The MPC writes parameter values to the display, but it redraws those values when the page is reopened. Scope 1–8 and Scope Peak are computed from the current wave settings, not from the live audio buffer.
 
 Runs on MPC OS 3.10.1 or later (64-bit `file64` on MPC XL). Aimed at MPC OS 3.11. It does not run on the MPC Sample. A Windows VST2 build is for Ableton Live 12.
 
@@ -36,18 +36,22 @@ Runs on MPC OS 3.10.1 or later (64-bit `file64` on MPC XL). Aimed at MPC OS 3.11
 | 28–31 | LFO3 Shape, Rate, >Rate, >Dep | | | Modulates LFO 1 rate and depth. |
 | 32–35 | LFO4 Shape, Rate, >Rate, >Dep | | | Modulates LFO 2 rate and depth. |
 | 36 | Mod Sync | Off / On | Off | LFO 1 and 2 follow their Div when On. |
-| 37 | Scope | Off / On | Off | Turns on the experimental capture. |
-| 38–45 | Scope 1–8 | -1 to 1 | 0 | Display-only samples of one output cycle. Not automatable. |
-| 46 | Scope Peak | 0 to 1 | 0 | Peak of that captured cycle. Not automatable. |
+| 37 | Scope | Off / On | Off | Turns the static preview on. Off zeros Scope 1–8 and Scope Peak. |
+| 38–45 | Scope 1–8 | -1 to 1 | 0 | Display-only samples of one preview cycle. Not automatable. |
+| 46 | Scope Peak | 0 to 1 | 0 | Peak of that preview cycle. Not automatable. |
 | 47 | Seq Mode | Off / Host / Free | Off | Off uses Root. Host follows song position. Free uses its own clock. |
 | 48 | Seq Steps | 1–8 | 4 | How many steps play before the pattern wraps. |
 | 49 | Seq Div | 1/64 … 2/1 | 1/4 | Length of one sequencer step. |
 | 50–57 | Step 1–8 | -24 to +24 st | 0 | Semitone offset from Root for that step. |
 | 58 | Glide | 0–5000 ms | 0 ms | Linear pitch glide. 0 is instant. |
 
-PR 3 may append scope parameters after Glide. Do not insert or reorder.
+Do not insert or reorder parameters.
 
 Screen names are at most 12 characters. Value text is at most 8 characters.
+
+Every sound parameter declares the default in the table above. A host reset or a new instance starts from those values. Scope 1–8 and Scope Peak are display-only; their stored defaults are 0.
+
+Double-tap on a knob opens the MPC's large editor overlay. SDK 1.2 skins have no double-tap reset-to-default action.
 
 ## Pages
 
@@ -58,7 +62,7 @@ Amber UI kit, Q-Link groups in columns.
 - `SEQ`: Seq Mode, Seq Steps, Seq Div, Step 1–8 as bipolar faders, Glide as a fader.
 - `LFO`: LFO 1 and LFO 2, plus Mod Sync.
 - `MOD`: LFO 3 and LFO 4.
-- `SCOPE`: experimental. Turn Scope On and watch whether Scope 1–8 and Scope Peak move.
+- `SCOPE`: Scope On/Off, Scope Peak, and eight bars for Scope 1–8. The label **Reopen page** means the preview updates when this page is opened again.
 
 ## Presets
 
@@ -66,16 +70,20 @@ Init, Soft Sine, Wave Cycle, Filter Swim, Amp Pulse, Sub Drone, Step Fifths, Fre
 
 Step Fifths uses Host mode, four quarter-note steps and a short glide. Free Glide uses Free mode and eight eighth-note steps.
 
-## SCOPE hardware test
+## SCOPE preview
 
-Leave Scope Off for ordinary playing. On the MPC XL:
+The hardware test on MPC XL / MPC 3.11.0.12 showed that Scope 1–8 and Scope Peak do reach the display, and that the values refresh when the tab is redrawn. They do not update live while the drone plays.
 
-1. Load Drone, open the SCOPE page, turn Scope On.
-2. Watch Scope 1–8. If the MPC polls plugin parameters, the knobs should twitch as the drone runs. A still picture means the host is not refreshing those values.
-3. Change Wave or Root. The captured shape should follow if refresh works.
-4. Turn Scope Off. The last captured values can stay on screen.
+On the MPC XL:
 
-A later PR will replace this page with whatever the hardware test shows is possible. Display parameters are saved in the project chunk; they are not meant as sound settings.
+1. Load Drone and open the SCOPE page.
+2. Turn Scope On, then leave the page and open SCOPE again. The eight bars should show one cycle of the current wave.
+3. Change Wave, Wave Src, Wave 1–4, Root, Sub Level, Cutoff or Resonance. Open SCOPE again. The bars should match the new shape.
+4. Turn Scope Off, reopen SCOPE, and the bars sit at zero.
+
+Manual Wave Src uses Wave. Any other Wave Src uses the first slot that is not Skip, or Wave if every slot is Skip. The preview uses Root, not MIDI transpose or the sequencer. It runs the same sub, low-pass and Level as the voice, for one representative cycle.
+
+`python3 plugins/Drone/art.py` redraws `assets/scope_bar.png` (needs Pillow). The PNG is committed.
 
 ## Limits
 
@@ -83,6 +91,7 @@ A later PR will replace this page with whatever the hardware test shows is possi
 - Host sequencer mode needs the MPC transport playing and a valid song position. Stopped, it holds the current step.
 - One instance is two morphing oscillators, one SVF, four control-rate LFOs and the sequencer. Confirm CPU on the device meter.
 - Desktop VST2 has no touch skin. The host lists the parameters itself.
+- SCOPE is a static preview. Reopen the page to see new values.
 
 ## Build
 

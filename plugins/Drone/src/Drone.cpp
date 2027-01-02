@@ -6,14 +6,15 @@
 // Signal flow: morphing oscillator plus optional sub, SVF low-pass, soft
 // attack/release, then Level. MIDI notes transpose Root relative to middle C.
 // Four LFOs run at control rate. The pitch sequencer steps Root in Host or Free
-// mode and glides in semitones. The SCOPE page is experimental: it writes
-// captured output into display parameters so the hardware refresh can be checked.
+// mode and glides in semitones. The SCOPE page shows one static cycle of the
+// current wave settings. The MPC redraws those values when the page is reopened.
 //
 // Parameter 0 is Level. The host nudges it on every load; nothing else happens.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
 
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -62,11 +63,22 @@ public:
         sampleRate_ = sampleRate;
         engine_.prepare(sampleRate);
         engine_.reset(targetsFor(drone::kFallbackBpm, false, false, 0.0));
+        scopeDirty_.store(true, std::memory_order_relaxed);
     }
 
     void reset() override
     {
         engine_.reset(targetsFor(drone::kFallbackBpm, false, false, 0.0));
+        // A state load restores the saved display values, then reset() runs
+        // before the next block. Leave those values in place until a relevant
+        // parameter actually changes.
+        scopeDirty_.store(false, std::memory_order_relaxed);
+    }
+
+    void parameterChanged(int index, float /*plainValue*/) override
+    {
+        if (drone::scopePreviewParam(index))
+            scopeDirty_.store(true, std::memory_order_relaxed);
     }
 
     void process(mpc::ProcessContext& ctx) override
@@ -96,7 +108,8 @@ public:
             frame = segmentEnd;
         }
 
-        if (engine_.scopeDue()) engine_.publishScope(*this);
+        if (scopeDirty_.exchange(false, std::memory_order_relaxed))
+            engine_.publishScope(*this);
     }
 
     bool formatValue(int index, float plain, std::string& out) override
@@ -213,6 +226,7 @@ private:
     }
 
     drone::Engine engine_;
+    std::atomic<bool> scopeDirty_ {true};
     double sampleRate_ = 44100.0;
 };
 

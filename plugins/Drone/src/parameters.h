@@ -8,7 +8,7 @@
 // MPC nudges parameter 0 on every load.
 //
 // PR 2 appends the pitch-step sequencer after Scope Peak.
-// PR 3 may append more scope parameters after that. Do not insert.
+// Parameter order is frozen. Do not insert or reorder.
 
 #ifndef DRONE_PARAMETERS_H
 #define DRONE_PARAMETERS_H

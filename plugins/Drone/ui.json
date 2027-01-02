@@ -124,23 +124,34 @@
     },
     {
       "name": "SCOPE",
+      "background": "scope_page.png",
+      "art": [
+        { "image": "scope_bar.png", "x": 24, "y": 196, "w": 120, "h": 340, "param": "Scope 1", "frames": 33 },
+        { "image": "scope_bar.png", "x": 180, "y": 196, "w": 120, "h": 340, "param": "Scope 2", "frames": 33 },
+        { "image": "scope_bar.png", "x": 336, "y": 196, "w": 120, "h": 340, "param": "Scope 3", "frames": 33 },
+        { "image": "scope_bar.png", "x": 492, "y": 196, "w": 120, "h": 340, "param": "Scope 4", "frames": 33 },
+        { "image": "scope_bar.png", "x": 648, "y": 196, "w": 120, "h": 340, "param": "Scope 5", "frames": 33 },
+        { "image": "scope_bar.png", "x": 804, "y": 196, "w": 120, "h": 340, "param": "Scope 6", "frames": 33 },
+        { "image": "scope_bar.png", "x": 960, "y": 196, "w": 120, "h": 340, "param": "Scope 7", "frames": 33 },
+        { "image": "scope_bar.png", "x": 1116, "y": 196, "w": 120, "h": 340, "param": "Scope 8", "frames": 33 }
+      ],
       "controls": [
-        { "widget": "text", "text": "EXPERIMENTAL" },
+        { "widget": "text", "text": "Wave preview" },
         { "param": "Scope", "widget": "switch" },
         { "param": "Scope Peak", "widget": "fader" },
+        { "widget": "text", "text": "Reopen page" },
+
+        "empty",
+        "empty",
+        "empty",
         "empty",
 
-        { "param": "Scope 1", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Scope 2", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Scope 3", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Scope 4", "widget": "knob", "polarity": "bipolar" },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
 
-        { "param": "Scope 5", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Scope 6", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Scope 7", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Scope 8", "widget": "knob", "polarity": "bipolar" },
-
-        { "widget": "text", "text": "Watch refresh" },
+        "empty",
         "empty",
         "empty",
         "empty"

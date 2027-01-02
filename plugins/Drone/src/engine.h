@@ -154,8 +154,6 @@ public:
         sample = filter_.process(sample, mpc::dsp::SVF::Mode::Lowpass);
         sample *= env_.process() * ampMod_ * gain_.process();
         sample = mpc::dsp::softClip(sample);
-        scope_.push(sample);
-        lastHz_ = hz;
         return sample;
     }
 
@@ -164,10 +162,10 @@ public:
         applyTargets(targets, bpm, playing, ppqValid, ppqPos);
     }
 
-    bool scopeDue() const { return targets_.scopeOn && scope_.due(); }
     void publishScope(mpc::Plugin& plugin)
     {
-        scope_.capture(lastHz_);
+        scope_.compute(targets_.scopeOn, targets_.root, targets_.sub, targets_.cutoff, targets_.reso,
+                       targets_.levelGain, targets_.waveSrc, targets_.wave, targets_.slots);
         scope_.writeParams(plugin);
     }
 
@@ -248,7 +246,7 @@ private:
     mpc::dsp::Smoother cutoff_;
     LfoBank lfos_;
     WaveMorph waves_;
-    ScopeCapture scope_;
+    ScopePreview scope_;
     PitchSeq seq_;
     EngineTargets targets_;
     WaveScan scan_;
@@ -263,7 +261,6 @@ private:
     int previousSeq_ = kSeqOff;
     float ampMod_ = 1.0f;
     float lfoPitch_ = 0.0f;
-    float lastHz_ = 65.0f;
 };
 
 } // namespace drone

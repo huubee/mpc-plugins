@@ -33,7 +33,7 @@ That folder contains `plugin.json`, `version.xml`, `VST\tempo-delay-arm32.so`, `
 
 ## Drone
 
-Project: `plugins/Drone`. Details, the parameter list and the SCOPE hardware test are in [plugins/Drone/README.md](plugins/Drone/README.md). Drone is an instrument: it does not run on the MPC Sample.
+Project: `plugins/Drone`. Details, the parameter list and the SCOPE preview are in [plugins/Drone/README.md](plugins/Drone/README.md). Drone is an instrument: it does not run on the MPC Sample. The SCOPE page shows one static cycle of the current wave; reopen the page to refresh it.
 
 Output folder after a build:
 

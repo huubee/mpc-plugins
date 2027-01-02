@@ -75,14 +75,13 @@ constexpr float kMetaRateOctaves = 2.0f;
 constexpr float kMetaAmountMax = 100.0f;
 
 constexpr int kScopePointCount = 8;
-constexpr float kScopePublishHz = 20.0f;
-constexpr int kScopeRingSize = 2048;
-constexpr float kScopeZeroCross = 0.0f;
+constexpr int kScopePreviewSettleCycles = 3;
+constexpr int kScopePreviewMaxPeriod = 4096;
 
 constexpr float kOutputCeiling = 0.98f;
 constexpr float kHalf = 0.5f;
 constexpr int kValueTextMax = 8;
-constexpr int kUidVersion = 1000;
+constexpr int kUidVersion = 1200;
 constexpr int kFormatScratch = 16;
 
 constexpr int kDroneFree = 0;
