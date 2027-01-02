@@ -6,14 +6,15 @@
 // LFO 3 and 4 run first. Rate is scaled in octaves so a slow LFO stays slow.
 // A synced LFO whose rate is being modulated keeps its own phase: syncToPpq
 // every tick would overwrite that rate change. Depth is clamped after scaling.
+// Phase and increment are double so a 0.01 Hz cycle does not stall or drift.
 
 #ifndef DRONE_LFOS_H
 #define DRONE_LFOS_H
 
 #include <cmath>
 
-#include "dsp/lfo.h"
 #include "dsp/math.h"
+#include "dsp/noise.h"
 #include "dsp/tempo.h"
 
 #include "constants.h"
@@ -25,6 +26,86 @@ struct LfoOut {
     float lfo2 = 0.0f;
     float depth1 = 0.0f;
     float depth2 = 0.0f;
+};
+
+class SlowLfo
+{
+public:
+    void setSampleRate(double sr)
+    {
+        sr_ = sr > 1.0 ? sr : 1.0;
+        setFrequency(hz_);
+    }
+
+    void setShape(int choiceIndex) { shape_ = mpc::dsp::clamp(choiceIndex, 0, 4); }
+
+    void setFrequency(float hz)
+    {
+        hz_ = hz;
+        double inc = (hz_ > 0.0f && sr_ > 0.0) ? ((double)hz_ / sr_) : 0.0;
+        if (inc > 0.5) inc = 0.5;
+        if (inc < 0.0) inc = 0.0;
+        inc_ = inc;
+    }
+
+    void setTempoSync(double bpm, float beats)
+    {
+        setFrequency(mpc::dsp::beatsToHz(beats, bpm));
+        beats_ = beats;
+    }
+
+    void syncToPpq(double ppqPos)
+    {
+        if (beats_ > 0.0f) phase_ = wrap01((double)mpc::dsp::ppqPhase(ppqPos, beats_) + offset_);
+    }
+
+    void reset(float phase01 = 0.0f)
+    {
+        phase_ = wrap01((double)phase01 + offset_);
+        held_ = rng_.nextBipolar();
+        last_ = 0.0f;
+    }
+
+    float process()
+    {
+        const float phase = (float)phase_;
+        float y = 0.0f;
+        switch (shape_) {
+            case 0: y = mpc::dsp::fastSin01(phase); break;
+            case 1: y = phase < 0.5f ? 4.0f * phase - 1.0f : 3.0f - 4.0f * phase; break;
+            case 2: y = 1.0f - 2.0f * phase; break;
+            case 3: y = phase < 0.5f ? 1.0f : -1.0f; break;
+            case 4:
+            default: y = held_; break;
+        }
+        phase_ += inc_;
+        if (phase_ >= 1.0) {
+            phase_ -= std::floor(phase_);
+            held_ = rng_.nextBipolar();
+        }
+        last_ = y;
+        return y;
+    }
+
+private:
+    static double wrap01(double p)
+    {
+        p -= std::floor(p);
+        if (p < 0.0) p += 1.0;
+        if (p >= 1.0) p -= 1.0;
+        return p;
+    }
+
+    int shape_ = 0;
+    double sr_ = 44100.0;
+    double inc_ = 1.0 / 44100.0;
+    double phase_ = 0.0;
+    double offset_ = 0.0;
+    float hz_ = 1.0f;
+    float beats_ = 0.0f;
+    float held_ = 0.0f;
+    float last_ = 0.0f;
+    mpc::dsp::Xorshift32 rng_{0xC0FFEEu};
 };
 
 class LfoBank
@@ -50,8 +131,8 @@ public:
     {
         lfo_[2].setShape(shape3);
         lfo_[3].setShape(shape4);
-        lfo_[2].setFrequency(rate3);
-        lfo_[3].setFrequency(rate4);
+        lfo_[2].setFrequency(clampRateHz(rate3, kLfoRateMinHz, kLfoRateMaxHz));
+        lfo_[3].setFrequency(clampRateHz(rate4, kLfoRateMinHz, kLfoRateMaxHz));
         const float m3 = lfo_[2].process();
         const float m4 = lfo_[3].process();
 
@@ -62,8 +143,10 @@ public:
 
         lfo_[0].setShape(shape1);
         lfo_[1].setShape(shape2);
-        applyVoiceLfo(0, sync, rate1 * rateScale1, div1, bpm, playing, ppqValid, ppqPos, l3ToRate != 0.0f);
-        applyVoiceLfo(1, sync, rate2 * rateScale2, div2, bpm, playing, ppqValid, ppqPos, l4ToRate != 0.0f);
+        applyVoiceLfo(0, sync, clampRateHz(rate1 * rateScale1, kLfoModRateMinHz, kLfoModRateMaxHz),
+                      div1, bpm, playing, ppqValid, ppqPos, l3ToRate != 0.0f);
+        applyVoiceLfo(1, sync, clampRateHz(rate2 * rateScale2, kLfoModRateMinHz, kLfoModRateMaxHz),
+                      div2, bpm, playing, ppqValid, ppqPos, l4ToRate != 0.0f);
 
         LfoOut out;
         out.lfo1 = lfo_[0].process();
@@ -86,7 +169,7 @@ private:
         }
     }
 
-    mpc::dsp::LFO lfo_[4];
+    SlowLfo lfo_[4];
 };
 
 } // namespace drone

@@ -1,85 +1,122 @@
-// scope.h - experimental capture of a few output samples for the SCOPE page.
+// scope.h - static waveform preview for the SCOPE page.
 //
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Hubert Huijbregts
 //
-// The MPC has no drawing API. This writes non-automatable parameters from the
-// audio thread so Hubèrt can see whether the hardware refreshes those values.
-// Capture stays off unless Scope is On, so host_sim state round-trips keep
-// the saved display values.
+// The MPC does not poll plugin parameters while a page is open, so a live
+// oscilloscope cannot refresh. Scope 1-8 and Scope Peak are one representative
+// cycle computed from the current wave, sub, Root, Level and filter settings.
+// The audio thread only recomputes when a relevant parameter changed. Nothing
+// is allocated after prepare().
 
 #ifndef DRONE_SCOPE_H
 #define DRONE_SCOPE_H
 
 #include "dsp/math.h"
+#include "dsp/svf.h"
 
 #include "constants.h"
+#include "morph_osc.h"
 #include "parameters.h"
 
 namespace drone {
 
-class ScopeCapture
+inline int previewWave(int waveSrc, int manualWave, const int slots[kWaveSlotCount])
+{
+    if (waveSrc == kWaveSrcManual) return mpc::dsp::clamp(manualWave, 0, kWaveChoiceCount - 1);
+    for (int i = 0; i < kWaveSlotCount; ++i) {
+        if (slots[i] != kSkipChoice) return mpc::dsp::clamp(slots[i], 0, kWaveChoiceCount - 1);
+    }
+    return mpc::dsp::clamp(manualWave, 0, kWaveChoiceCount - 1);
+}
+
+inline bool scopePreviewParam(int index)
+{
+    switch (static_cast<Param>(index)) {
+        case kLevel:
+        case kRoot:
+        case kSubLevel:
+        case kCutoff:
+        case kResonance:
+        case kWave:
+        case kWaveSrc:
+        case kWave1:
+        case kWave2:
+        case kWave3:
+        case kWave4:
+        case kScope:
+            return true;
+        default:
+            return false;
+    }
+}
+
+class ScopePreview
 {
 public:
     void prepare(double sampleRate)
     {
-        sr_ = (float)sampleRate;
-        publishEvery_ = (int)(sr_ / kScopePublishHz);
-        if (publishEvery_ < 1) publishEvery_ = 1;
+        sr_ = sampleRate > 1.0 ? sampleRate : (double)kMpcSampleRate;
+        osc_.setSampleRate(sr_);
+        sub_.setSampleRate(sr_);
+        filter_.setSampleRate(sr_);
         reset();
     }
 
     void reset()
     {
-        write_ = 0;
-        filled_ = 0;
-        sincePublish_ = 0;
-        for (int i = 0; i < kScopeRingSize; ++i) ring_[i] = 0.0f;
+        osc_.resetPhase();
+        sub_.resetPhase();
+        filter_.reset();
         for (int i = 0; i < kScopePointCount; ++i) points_[i] = 0.0f;
         peak_ = 0.0f;
     }
 
-    void push(float sample)
+    void compute(bool scopeOn, int root, float subLevel, float cutoff, float reso, float levelGain,
+                 int waveSrc, int wave, const int slots[kWaveSlotCount])
     {
-        ring_[write_] = sample;
-        write_ = (write_ + 1) % kScopeRingSize;
-        if (filled_ < kScopeRingSize) ++filled_;
-        ++sincePublish_;
-    }
-
-    bool due() const { return sincePublish_ >= publishEvery_; }
-
-    void capture(float hz)
-    {
-        sincePublish_ = 0;
-        int period = (int)(sr_ / mpc::dsp::clamp(hz, 20.0f, 2000.0f));
-        if (period < kScopePointCount) period = kScopePointCount;
-        if (period > filled_ - 1) period = filled_ > 1 ? filled_ - 1 : 1;
-
-        int start = 0;
-        const int search = period < filled_ ? period : filled_;
-        for (int i = 1; i < search; ++i) {
-            const float prev = at(-period + i - 1);
-            const float cur = at(-period + i);
-            if (prev < kScopeZeroCross && cur >= kScopeZeroCross) {
-                start = i;
-                break;
-            }
+        if (!scopeOn) {
+            for (int i = 0; i < kScopePointCount; ++i) points_[i] = 0.0f;
+            peak_ = 0.0f;
+            return;
         }
 
+        const int shape = previewWave(waveSrc, wave, slots);
+        const float hz = mpc::dsp::midiToHz((float)mpc::dsp::clamp(root, kRootMin, kRootMax));
+        osc_.setFrequency(hz);
+        sub_.setFrequency(hz * 0.5f);
+        osc_.resetPhase(0.0f);
+        sub_.resetPhase(0.0f);
+        filter_.reset();
+        const float nyquist = (float)(sr_ * kMaxCutoffRatio);
+        float cut = cutoff;
+        if (cut > nyquist) cut = nyquist;
+        filter_.set(cut, mpc::dsp::clamp(reso, 0.0f, 1.0f));
+
+        int period = (int)(sr_ / mpc::dsp::clamp(hz, 20.0f, 2000.0f) + 0.5f);
+        if (period < kScopePointCount) period = kScopePointCount;
+        if (period > kScopePreviewMaxPeriod) period = kScopePreviewMaxPeriod;
+
+        const int settle = period * kScopePreviewSettleCycles;
+        for (int i = 0; i < settle; ++i) render(shape, subLevel, levelGain);
+
         peak_ = 0.0f;
-        for (int i = 0; i < kScopePointCount; ++i) {
-            const int offset = start + (i * period) / kScopePointCount;
-            const float y = at(-period + offset);
-            points_[i] = mpc::dsp::clamp(y, -1.0f, 1.0f);
+        int next = 0;
+        for (int i = 0; i < period; ++i) {
+            const float y = render(shape, subLevel, levelGain);
+            if (next < kScopePointCount && i == (next * period) / kScopePointCount) {
+                points_[next] = mpc::dsp::clamp(y, -1.0f, 1.0f);
+                ++next;
+            }
             const float a = y < 0.0f ? -y : y;
             if (a > peak_) peak_ = a;
         }
+        while (next < kScopePointCount) {
+            points_[next] = points_[next - 1];
+            ++next;
+        }
         if (peak_ > 1.0f) peak_ = 1.0f;
     }
-
-    float point(int i) const { return points_[i]; }
-    float peak() const { return peak_; }
 
     void writeParams(mpc::Plugin& plugin) const
     {
@@ -94,22 +131,25 @@ public:
         plugin.set(kScopePeak, peak_);
     }
 
+    float point(int i) const { return points_[i]; }
+    float peak() const { return peak_; }
+
 private:
-    float at(int relativeFromEnd) const
+    float render(int shape, float subLevel, float levelGain)
     {
-        int index = write_ + relativeFromEnd;
-        while (index < 0) index += kScopeRingSize;
-        return ring_[index % kScopeRingSize];
+        float sample = osc_.process(shape, shape, 0.0f);
+        sample += sub_.process(shape, shape, 0.0f) * subLevel;
+        sample = filter_.process(sample, mpc::dsp::SVF::Mode::Lowpass);
+        sample *= levelGain;
+        return mpc::dsp::softClip(sample);
     }
 
-    float ring_[kScopeRingSize];
+    MorphOsc osc_;
+    MorphOsc sub_;
+    mpc::dsp::SVF filter_;
     float points_[kScopePointCount];
     float peak_ = 0.0f;
-    float sr_ = kMpcSampleRate;
-    int write_ = 0;
-    int filled_ = 0;
-    int sincePublish_ = 0;
-    int publishEvery_ = 2205;
+    double sr_ = kMpcSampleRate;
 };
 
 } // namespace drone

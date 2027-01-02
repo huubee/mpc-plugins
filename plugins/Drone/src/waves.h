@@ -12,6 +12,8 @@
 #ifndef DRONE_WAVES_H
 #define DRONE_WAVES_H
 
+#include <cmath>
+
 #include "dsp/math.h"
 #include "dsp/tempo.h"
 
@@ -28,25 +30,32 @@ struct WaveScan {
 class WaveMorph
 {
 public:
-    void setSampleRate(double sr) { sr_ = (float)sr; }
+    void setSampleRate(double sr) { sr_ = sr > 1.0 ? sr : 1.0; }
 
     void reset()
     {
-        phase_ = 0.0f;
+        phase_ = 0.0;
     }
 
     void setRate(bool sync, float hz, int division, double bpm)
     {
+        // The morph clock is stepped once per control tick, and the increment
+        // is still computed from the audio sample rate. That keeps existing
+        // presets at their current heard speed. Phase is double so a 0.01 Hz
+        // knob setting does not stall.
         const float rate = sync
             ? mpc::dsp::beatsToHz(mpc::dsp::divisionBeats(division), bpm)
-            : hz;
-        inc_ = mpc::dsp::clamp(rate / sr_, 0.0f, 0.5f);
+            : clampRateHz(hz, kWaveRateMinHz, kWaveRateMaxHz);
+        double inc = (rate > 0.0f && sr_ > 0.0) ? ((double)rate / sr_) : 0.0;
+        if (inc > 0.5) inc = 0.5;
+        if (inc < 0.0) inc = 0.0;
+        inc_ = inc;
         beats_ = sync ? mpc::dsp::divisionBeats(division) : 0.0f;
     }
 
     void syncToPpq(double ppqPos)
     {
-        if (beats_ > 0.0f) phase_ = mpc::dsp::ppqPhase(ppqPos, beats_);
+        if (beats_ > 0.0f) phase_ = (double)mpc::dsp::ppqPhase(ppqPos, beats_);
     }
 
     WaveScan scan(int source, int manualWave, const int slots[kWaveSlotCount],
@@ -69,9 +78,8 @@ public:
 
         float pos = 0.0f;
         if (source == kWaveSrcWaveLfo) {
-            pos = phase_;
-            phase_ += inc_;
-            if (phase_ >= 1.0f) phase_ -= 1.0f;
+            pos = (float)phase_;
+            advancePhase();
         } else if (source == kWaveSrcLfo1) {
             pos = mpc::dsp::clamp(0.5f * (lfo1 + 1.0f), 0.0f, 0.999f);
         } else {
@@ -99,13 +107,18 @@ private:
     void advanceOwnClock(int source)
     {
         if (source != kWaveSrcWaveLfo) return;
-        phase_ += inc_;
-        if (phase_ >= 1.0f) phase_ -= 1.0f;
+        advancePhase();
     }
 
-    float sr_ = kMpcSampleRate;
-    float phase_ = 0.0f;
-    float inc_ = 0.0f;
+    void advancePhase()
+    {
+        phase_ += inc_;
+        if (phase_ >= 1.0) phase_ -= std::floor(phase_);
+    }
+
+    double sr_ = kMpcSampleRate;
+    double phase_ = 0.0;
+    double inc_ = 0.0;
     float beats_ = 0.0f;
 };
 

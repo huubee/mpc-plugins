@@ -2,7 +2,7 @@
 
 Hubèrt's plugins for Akai Professional MPC standalone hardware, built with the [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) by inMusic Brands, Inc. (MIT).
 
-**Tempo Delay** is a stereo delay whose time follows the MPC tempo (straight, dotted and triplet divisions) or a free millisecond time, with feedback, mix, ping-pong, low cut and high cut in the feedback path, and optional tape saturation and wow. **Drone** is a mono instrument: one oscillator, optional sub, filter, waveform morphing, four LFOs and a pitch step sequencer with glide. Both target **MPC XL** (64-bit, `file64` / arm64) on **MPC OS 3.11**. A Windows VST2 build is for trying the sound in **Ableton Live 12 Suite**.
+**Tempo Delay** is a stereo delay whose time follows the MPC tempo (straight, dotted and triplet divisions) or a free millisecond time, with feedback, mix, ping-pong, low cut and high cut in the feedback path, and optional tape saturation and wow. **Drone** is a mono instrument: one oscillator, optional sub, filter, waveform morphing, four LFOs down to 0.01 Hz, and a pitch step sequencer with glide. Both target **MPC XL** (64-bit, `file64` / arm64) on **MPC OS 3.11**. A Windows VST2 build is for trying the sound in **Ableton Live 12 Suite**.
 
 Plugin support on the MPC is a **beta** feature. A plugin runs inside the MPC application. A crash in the plugin can freeze or restart the machine. **Run the host-sim test below before you copy anything onto the MPC.** inMusic does not test or support third-party plugins.
 
@@ -33,7 +33,7 @@ That folder contains `plugin.json`, `version.xml`, `VST\tempo-delay-arm32.so`, `
 
 ## Drone
 
-Project: `plugins/Drone`. Details, the parameter list and the SCOPE hardware test are in [plugins/Drone/README.md](plugins/Drone/README.md). Drone is an instrument: it does not run on the MPC Sample.
+Project: `plugins/Drone`. Details, the parameter list and the SCOPE preview are in [plugins/Drone/README.md](plugins/Drone/README.md). Drone is an instrument: it does not run on the MPC Sample. The SCOPE page shows one static cycle of the current wave; reopen the page to refresh it.
 
 Output folder after a build:
 
