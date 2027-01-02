@@ -137,6 +137,13 @@ public:
                 // The skin already shows the ms unit, so the value text stays numeric.
                 std::snprintf(buf, sizeof(buf), "%.0f", (double)plain);
                 break;
+            case drone::kWaveRate:
+            case drone::kLfo1Rate:
+            case drone::kLfo2Rate:
+            case drone::kLfo3Rate:
+            case drone::kLfo4Rate:
+                std::snprintf(buf, sizeof(buf), "%.2f", (double)plain);
+                break;
             case drone::kScope:
                 std::snprintf(buf, sizeof(buf), "%s", plain >= drone::kHalf ? "On" : "Off");
                 break;

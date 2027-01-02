@@ -55,14 +55,24 @@ constexpr int kWaveChoiceCount = 4;
 constexpr int kSlotChoiceCount = 5; // four waves plus Skip
 constexpr int kSkipChoice = 4;
 
-constexpr float kWaveRateMinHz = 0.02f;
+constexpr float kWaveRateMinHz = 0.01f;
 constexpr float kWaveRateMaxHz = 8.0f;
 constexpr float kDefaultWaveRateHz = 0.25f;
 constexpr float kDefaultWaveFade = 35.0f;
 constexpr float kMinWaveFade = 0.02f; // even 0% keeps a short fade so a hard switch does not click
 
-constexpr float kLfoRateMinHz = 0.02f;
+constexpr float kLfoRateMinHz = 0.01f;
 constexpr float kLfoRateMaxHz = 20.0f;
+constexpr float kLfoModRateMinHz = 0.001f; // >Rate may go below the knob floor, never to 0
+constexpr float kLfoModRateMaxHz = kLfoRateMaxHz * 4.0f; // +/- 2 octaves from the knob top
+
+inline float clampRateHz(float hz, float minHz, float maxHz)
+{
+    if (!(hz > 0.0f) || hz != hz) return minHz;
+    if (hz < minHz) return minHz;
+    if (hz > maxHz) return maxHz;
+    return hz;
+}
 constexpr float kDefaultLfo1RateHz = 0.35f;
 constexpr float kDefaultLfo2RateHz = 0.18f;
 constexpr float kDefaultLfo3RateHz = 0.07f;
@@ -81,7 +91,7 @@ constexpr int kScopePreviewMaxPeriod = 4096;
 constexpr float kOutputCeiling = 0.98f;
 constexpr float kHalf = 0.5f;
 constexpr int kValueTextMax = 8;
-constexpr int kUidVersion = 1200;
+constexpr int kUidVersion = 1201;
 constexpr int kFormatScratch = 16;
 
 constexpr int kDroneFree = 0;
